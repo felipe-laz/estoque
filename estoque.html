@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bar Saudade - Controle de Estoque</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #2196F3;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            color: #fff;
+        }
+
+        .selection-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .selection-btn {
+            padding: 30px;
+            font-size: 1.3em;
+            font-weight: bold;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+            box-shadow: 0 8px 20px rgba(33, 150, 243, 0.4);
+        }
+
+        .selection-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(33, 150, 243, 0.6);
+        }
+
+        .selection-btn.weekly {
+            background: linear-gradient(135deg, #1976D2 0%, #0D47A1 100%);
+            box-shadow: 0 8px 20px rgba(25, 118, 210, 0.4);
+        }
+
+        .selection-btn.weekly:hover {
+            box-shadow: 0 12px 25px rgba(25, 118, 210, 0.6);
+        }
+
+        .form-screen {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .form-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .form-header h2 {
+            color: #2196F3;
+            font-size: 1.8em;
+        }
+
+        .back-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .info-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2196F3;
+        }
+
+        .input-group input {
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #2196F3;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .category-section {
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .category-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2196F3;
+            border-bottom: 2px solid rgba(33, 150, 243, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .product-row {
+            display: grid;
+            grid-template-columns: 2fr repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .product-row:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .product-input {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-input label {
+            font-size: 0.85em;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+
+        .product-input input {
+            padding: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1em;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .product-input input:focus {
+            outline: none;
+            border-color: #2196F3;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .product-input input:disabled {
+            background: rgba(33, 150, 243, 0.1);
+            border-color: rgba(33, 150, 243, 0.3);
+            color: #64B5F6;
+            font-weight: bold;
+        }
+
+        .product-input.readonly input {
+            background: rgba(33, 150, 243, 0.1);
+            border-color: rgba(33, 150, 243, 0.3);
+            color: #64B5F6;
+            cursor: not-allowed;
+        }
+
+        .product-input.pedido input {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: rgba(76, 175, 80, 0.4);
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .export-btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            margin-top: 30px;
+            margin-bottom: 80px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(30, 58, 138, 0.6);
+        }
+
+        .export-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(59, 130, 246, 0.8);
+        }
+
+        .export-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .product-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .product-name {
+                font-size: 1.1em;
+                margin-bottom: 10px;
+                padding-bottom: 10px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            }
+
+            .form-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .export-btn {
+                margin-bottom: 20px;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Dados dos produtos
+        const PRODUTOS_DATA = {
+            diaria: {
+                NAO_ALCOOLICOS: ["AGUA COM GAS", "AGUA SEM GAS", "AGUA TONICA NORMAL", "AGUA TONICA ZERO", "COCA COLA", "COCA COLA 0", "GUARANA ANTARTICA NORMAL", "GUARANA ANTARTICA ZERO", "PEPSI NORMAL", "PEPSI ZERO", "RED BULL", "RED BULL FREE", "RED BULL TROPICAL", "CAFE EXPRESSO", "SUCO DE UVA INTEGRAL"],
+                CERVEJAS: ["CORONA LONG", "CORONA ZERO LONG", "GOOSE LONG NECK", "HEINEKEN LONG", "STELLA LONG", "STELLA PURE GOLD"],
+                VINHOS: ["DENARIO CABERNET FRANC", "ARCAIA PINOT GRIGIO", "CAVA ORO MALBEC", "MAXIME BLANC", "VILA ROSA ROSE", "ESPUMANTE PERINI BRUT", "LOS AJILLOS TEMPRANILLO"],
+                CHOPPS: ["BRAHMA  50 LT"]
+            },
+            semanal: {
+                BEBIDAS_NAO_ALCOOLICAS: [
+                    { nome: "AGUA COM GAS", minimo: 96 },
+                    { nome: "AGUA SEM GAS", minimo: 96 },
+                    { nome: "AGUA TONICA NORMAL", minimo: 60 },
+                    { nome: "AGUA TONICA ZERO", minimo: 48 },
+                    { nome: "COCA COLA", minimo: 48 },
+                    { nome: "COCA COLA 0", minimo: 48 },
+                    { nome: "GUARANA ANTARTICA NORMAL", minimo: 72 },
+                    { nome: "GUARANA ANTARTICA ZERO", minimo: 72 },
+                    { nome: "PEPSI NORMAL", minimo: 72 },
+                    { nome: "PEPSI ZERO", minimo: 72 },
+                    { nome: "RED BULL", minimo: 12 },
+                    { nome: "RED BULL FREE", minimo: 6 },
+                    { nome: "RED BULL TROPICAL", minimo: 12 },
+                    { nome: "CAFE EXPRESSO", minimo: 50 },
+                    { nome: "SUCO DE UVA INTEGRAL", minimo: 48 }
+                ],
+                CERVEJAS: [
+                    { nome: "CORONA LONG", minimo: 72 },
+                    { nome: "CORONA ZERO LONG", minimo: 24 },
+                    { nome: "GOOSE LONG NECK", minimo: 24 },
+                    { nome: "HEINEKEN LONG", minimo: 144 },
+                    { nome: "STELLA LONG", minimo: 24 },
+                    { nome: "STELLA PURE GOLD", minimo: 24 }
+                ],
+                VINHOS: [
+                    { nome: "DENARIO CABERNET FRANC", minimo: 6 },
+                    { nome: "ARCAIA PINOT GRIGIO", minimo: 6 },
+                    { nome: "CAVA ORO MALBEC", minimo: 6 },
+                    { nome: "MAXIME BLANC", minimo: 6 },
+                    { nome: "VILA ROSA ROSE", minimo: 3 },
+                    { nome: "ESPUMANTE PERINI BRUT", minimo: 3 },
+                    { nome: "LOS AJILLOS TEMPRANILLO", minimo: 4 }
+                ],
+                DESTILADOS: [
+                    { nome: "ANGOSTURA CACAU", minimo: 1 },
+                    { nome: "ANGUSTURA", minimo: 1 },
+                    { nome: "APEROL", minimo: 4 },
+                    { nome: "BACARDI CARTA BLANCA", minimo: 2 },
+                    { nome: "BARCADI CARTA OURO", minimo: 2 },
+                    { nome: "BLACK LABEL", minimo: 2 },
+                    { nome: "CACHAÇA AMBURANA", minimo: 2 },
+                    { nome: "CAMPARI", minimo: 2 },
+                    { nome: "CATUABA C/ AÇAÍ SELVAGEM", minimo: 2 },
+                    { nome: "CYNAR", minimo: 2 },
+                    { nome: "FERNET", minimo: 2 },
+                    { nome: "GIN BULLDOG", minimo: 4 },
+                    { nome: "GIN NULA ZERO", minimo: 2 },
+                    { nome: "GIN YVY ( GRF)", minimo: 10 },
+                    { nome: "JIN BEAN", minimo: 1 },
+                    { nome: "LICOR 43", minimo: 1 },
+                    { nome: "ORANGE BITTER", minimo: 1 },
+                    { nome: "PRO SECO SALTON", minimo: 6 },
+                    { nome: "RED LABEL", minimo: 2 },
+                    { nome: "VERMOUTH CINZANO", minimo: 2 },
+                    { nome: "VINHO BRANCO COQUETEL", minimo: 3 },
+                    { nome: "VODKA SKY", minimo: 4 },
+                    { nome: "MONIN MACADAMIA", minimo: 2 },
+                    { nome: "MONIN GRENADINE", minimo: 2 },
+                    { nome: "MONIN CEREJA", minimo: 2 },
+                    { nome: "MONIN GENGIBRE", minimo: 3 },
+                    { nome: "MONIN FRANBOESA", minimo: 2 },
+                    { nome: "MONIN COCO", minimo: 3 }
+                ],
+                INSUMOS: [
+                    { nome: "AÇÚCAR (KG)", minimo: 5 },
+                    { nome: "BANHA DE PORCO (L)", minimo: 1 },
+                    { nome: "POLPA TAMARINDO (KG)", minimo: 4 },
+                    { nome: "IOGURT NATURAL (KG)", minimo: 2 },
+                    { nome: "MATE (CX)", minimo: 10 },
+                    { nome: "MEL (1350ML)", minimo: 2 },
+                    { nome: "MAÇA DESIDRATADA (50UN)", minimo: 50 },
+                    { nome: "BANANADA (KG)", minimo: 2 },
+                    { nome: "GOIABADA (KG)", minimo: 2 },
+                    { nome: "CREME DE LEITE FRESCO (500ML)", minimo: 1 },
+                    { nome: "SOUR CREAM (500ML)", minimo: 1 },
+                    { nome: "ACIDO CITRICO (300G)", minimo: 1 },
+                    { nome: "EMUSTAB (200G)", minimo: 1 },
+                    { nome: "SEMENTE COENTRO (500G)", minimo: 1 },
+                    { nome: "PECTINA OU GELATINA SEM SABOR (200G)", minimo: 1 },
+                    { nome: "ESSENCIA DE BAUNILHA BRANCA (500ML)", minimo: 1 },
+                    { nome: "CANELA EM PAU (200G)", minimo: 1 },
+                    { nome: "CUMARU (50G)", minimo: 1 }
+                ],
+                MATERIAIS: [
+                    { nome: "CANUDO (PCT)", minimo: 4 },
+                    { nome: "COPO 500 ML", minimo: 1 },
+                    { nome: "COPO 300 ML", minimo: 2 }
+                ],
+                GAS: [
+                    { nome: "MISTURA GRANDE", minimo: 1 },
+                    { nome: "CAPSULA CHANTILLY", minimo: 4 }
+                ],
+                CHOPPS: [
+                    { nome: "BRAHMA", minimo: 5 }
+                ]
+            }
+        };
+
+        const CATEGORIA_LABELS = {
+            NAO_ALCOOLICOS: "Não Alcoólicos",
+            BEBIDAS_NAO_ALCOOLICAS: "Bebidas Não Alcoólicas",
+            CERVEJAS: "Cervejas",
+            VINHOS: "Vinhos",
+            CHOPPS: "Chopps",
+            DESTILADOS: "Destilados",
+            INSUMOS: "Insumos e Especiarias",
+            MATERIAIS: "Materiais",
+            GAS: "Gás"
+        };
+
+        function App() {
+            const [screen, setScreen] = useState('selection');
+            const [tipoContagem, setTipoContagem] = useState(null);
+            const [formData, setFormData] = useState({
+                data: new Date().toISOString().split('T')[0],
+                produtos: {}
+            });
+
+            const handleSelectTipo = (tipo) => {
+                setTipoContagem(tipo);
+                setScreen('form');
+                initializeFormData(tipo);
+            };
+
+            const initializeFormData = (tipo) => {
+                const produtos = {};
+                const data = tipo === 'diaria' ? PRODUTOS_DATA.diaria : PRODUTOS_DATA.semanal;
+
+                Object.keys(data).forEach(categoria => {
+                    const items = data[categoria];
+                    items.forEach(item => {
+                        const nomeProduto = typeof item === 'string' ? item : item.nome;
+                        const minimo = typeof item === 'object' ? item.minimo : 0;
+                        const minimoNumerico = typeof minimo === 'number' ? minimo : 0;
+                        
+                        produtos[nomeProduto] = {
+                            bar: 0,
+                            estoque: 0,
+                            total: 0,
+                            minimo: minimo,
+                            // Se tipo é semanal e total é 0, pedido = mínimo
+                            pedido: tipo === 'semanal' ? minimoNumerico : 0
+                        };
+                    });
+                });
+
+                setFormData(prev => ({
+                    ...prev,
+                    produtos
+                }));
+            };
+
+            const handleInputChange = (produto, campo, valor) => {
+                const valorNumerico = parseInt(valor) || 0;
+
+                setFormData(prev => {
+                    const novoProduto = { ...prev.produtos[produto] };
+                    novoProduto[campo] = valorNumerico;
+
+                    // Calcular total
+                    novoProduto.total = novoProduto.bar + novoProduto.estoque;
+
+                    // Calcular pedido (apenas para contagem semanal)
+                    if (tipoContagem === 'semanal') {
+                        const minimo = typeof novoProduto.minimo === 'number' 
+                            ? novoProduto.minimo 
+                            : 0;
+                        
+                        // Se o total está zerado, pedido = mínimo
+                        if (novoProduto.total === 0) {
+                            novoProduto.pedido = minimo;
+                        } else {
+                            // Caso contrário, pedido = minimo - total (mas nunca negativo)
+                            novoProduto.pedido = Math.max(0, minimo - novoProduto.total);
+                        }
+                    }
+
+                    return {
+                        ...prev,
+                        produtos: {
+                            ...prev.produtos,
+                            [produto]: novoProduto
+                        }
+                    };
+                });
+            };
+
+            const handleInfoChange = (campo, valor) => {
+                setFormData(prev => ({
+                    ...prev,
+                    [campo]: valor
+                }));
+            };
+
+            const formatarDataPortugues = (dataISO) => {
+                const meses = [
+                    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+                ];
+                const [ano, mes, dia] = dataISO.split('-');
+                return `${parseInt(dia)} de ${meses[parseInt(mes) - 1]} de ${ano}`;
+            };
+
+            const exportToPDF = () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                // Título
+                doc.setFontSize(20);
+                doc.setFont(undefined, 'bold');
+                doc.text('BAR SAUDADE', 105, 15, { align: 'center' });
+
+                doc.setFontSize(14);
+                doc.text(
+                    tipoContagem === 'diaria' ? 'CONTAGEM DIÁRIA' : 'CONTAGEM SEMANAL',
+                    105,
+                    25,
+                    { align: 'center' }
+                );
+
+                // Data formatada
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Data: ${formatarDataPortugues(formData.data)}`, 14, 35);
+
+                let yPosition = 45;
+
+                const data = tipoContagem === 'diaria' ? PRODUTOS_DATA.diaria : PRODUTOS_DATA.semanal;
+
+                Object.keys(data).forEach(categoria => {
+                    const items = data[categoria];
+                    
+                    // Título da categoria
+                    doc.setFontSize(12);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(CATEGORIA_LABELS[categoria] || categoria, 14, yPosition);
+                    yPosition += 7;
+
+                    // Preparar dados da tabela
+                    const tableData = [];
+                    items.forEach(item => {
+                        const nomeProduto = typeof item === 'string' ? item : item.nome;
+                        const produtoData = formData.produtos[nomeProduto];
+
+                        if (tipoContagem === 'diaria') {
+                            tableData.push([
+                                nomeProduto,
+                                produtoData.bar,
+                                produtoData.estoque,
+                                produtoData.total
+                            ]);
+                        } else {
+                            const minimo = typeof item === 'object' ? item.minimo : 0;
+                            tableData.push([
+                                nomeProduto,
+                                produtoData.bar,
+                                produtoData.estoque,
+                                produtoData.total,
+                                minimo,
+                                produtoData.pedido
+                            ]);
+                        }
+                    });
+
+                    // Cabeçalhos da tabela
+                    const headers = tipoContagem === 'diaria'
+                        ? ['Produto', 'Bar', 'Estoque', 'Total']
+                        : ['Produto', 'Bar', 'Estoque', 'Total', 'Mínimo', 'Pedido'];
+
+                    doc.autoTable({
+                        startY: yPosition,
+                        head: [headers],
+                        body: tableData,
+                        theme: 'grid',
+                        headStyles: {
+                            fillColor: [30, 58, 138],
+                            fontSize: 9,
+                            fontStyle: 'bold',
+                            textColor: [255, 255, 255]
+                        },
+                        bodyStyles: {
+                            fontSize: 8
+                        },
+                        alternateRowStyles: {
+                            fillColor: [240, 240, 250]
+                        },
+                        columnStyles: tipoContagem === 'diaria' ? {
+                            0: { cellWidth: 100 },
+                            1: { cellWidth: 25, halign: 'center' },
+                            2: { cellWidth: 25, halign: 'center' },
+                            3: { cellWidth: 25, halign: 'center' }
+                        } : {
+                            0: { cellWidth: 70 },
+                            1: { cellWidth: 20, halign: 'center' },
+                            2: { cellWidth: 25, halign: 'center' },
+                            3: { cellWidth: 20, halign: 'center' },
+                            4: { cellWidth: 25, halign: 'center' },
+                            5: { 
+                                cellWidth: 20, 
+                                halign: 'center', 
+                                fontStyle: 'bold'
+                            }
+                        },
+                        didParseCell: function(data) {
+                            if (tipoContagem === 'semanal' && data.section === 'body') {
+                                const rowData = tableData[data.row.index];
+                                const pedido = rowData[5];
+                                
+                                // Coluna pedido sempre com fundo azul claro
+                                if (data.column.index === 5) {
+                                    data.cell.styles.fillColor = [200, 230, 255];
+                                    data.cell.styles.fontStyle = 'bold';
+                                }
+                                
+                                // Se pedido > 0: linha inteira em verde claro
+                                if (pedido > 0) {
+                                    data.cell.styles.fillColor = [200, 255, 200];
+                                    // Coluna pedido em verde mais escuro
+                                    if (data.column.index === 5) {
+                                        data.cell.styles.fillColor = [144, 238, 144];
+                                        data.cell.styles.textColor = [0, 100, 0];
+                                    }
+                                }
+                                
+                                // Se pedido = 0: linha inteira em vermelho claro
+                                if (pedido === 0) {
+                                    data.cell.styles.fillColor = [255, 220, 220];
+                                    data.cell.styles.textColor = [139, 0, 0];
+                                    // Coluna pedido em vermelho mais forte
+                                    if (data.column.index === 5) {
+                                        data.cell.styles.fillColor = [255, 180, 180];
+                                        data.cell.styles.fontStyle = 'bold';
+                                    }
+                                }
+                            }
+                        },
+                        margin: { left: 14, right: 14 }
+                    });
+
+                    yPosition = doc.lastAutoTable.finalY + 10;
+
+                    // Adicionar nova página se necessário
+                    if (yPosition > 250) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                });
+
+                // Salvar PDF
+                const nomeArquivo = `bar_saudade_${tipoContagem}_${formData.data.replace(/-/g, '')}.pdf`;
+                doc.save(nomeArquivo);
+            };
+
+            const handleBack = () => {
+                setScreen('selection');
+                setTipoContagem(null);
+                setFormData({
+                    data: new Date().toISOString().split('T')[0],
+                    produtos: {}
+                });
+            };
+
+            const handleFocus = (event) => {
+                event.target.select();
+            };
+
+            const handleKeyDown = (event, produto, campo) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    
+                    // Encontrar o próximo input
+                    const inputs = Array.from(document.querySelectorAll('input[type="number"]:not([disabled])'));
+                    const currentIndex = inputs.indexOf(event.target);
+                    
+                    if (currentIndex < inputs.length - 1) {
+                        inputs[currentIndex + 1].focus();
+                    }
+                }
+            };
+
+            if (screen === 'selection') {
+                return (
+                    <div className="container">
+                        <div className="header">
+                            <h1>🍺 BAR SAUDADE</h1>
+                            <p>Sistema de Controle de Estoque</p>
+                        </div>
+                        <div className="selection-screen">
+                            <button 
+                                className="selection-btn"
+                                onClick={() => handleSelectTipo('diaria')}
+                            >
+                                📋 CONTAGEM DIÁRIA
+                            </button>
+                            <button 
+                                className="selection-btn weekly"
+                                onClick={() => handleSelectTipo('semanal')}
+                            >
+                                📊 CONTAGEM SEMANAL
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (screen === 'form') {
+                const data = tipoContagem === 'diaria' ? PRODUTOS_DATA.diaria : PRODUTOS_DATA.semanal;
+
+                return (
+                    <div className="container">
+                        <div className="header">
+                            <h1>🍺 BAR SAUDADE</h1>
+                            <p>Sistema de Controle de Estoque</p>
+                        </div>
+
+                        <div className="form-screen">
+                            <div className="form-header">
+                                <h2>
+                                    {tipoContagem === 'diaria' ? '📋 CONTAGEM DIÁRIA' : '📊 CONTAGEM SEMANAL'}
+                                </h2>
+                                <button className="back-btn" onClick={handleBack}>
+                                    ← Voltar
+                                </button>
+                            </div>
+
+                            <div className="info-section">
+                                <div className="input-group">
+                                    <label>Data</label>
+                                    <input
+                                        type="date"
+                                        value={formData.data}
+                                        onChange={(e) => handleInfoChange('data', e.target.value)}
+                                    />
+                                </div>
+                            </div>
+
+                            {Object.keys(data).map(categoria => {
+                                const items = data[categoria];
+                                
+                                return (
+                                    <div key={categoria} className="category-section">
+                                        <div className="category-title">
+                                            {CATEGORIA_LABELS[categoria] || categoria}
+                                        </div>
+
+                                        {items.map(item => {
+                                            const nomeProduto = typeof item === 'string' ? item : item.nome;
+                                            const produtoData = formData.produtos[nomeProduto] || {};
+
+                                            return (
+                                                <div key={nomeProduto} className="product-row">
+                                                    <div className="product-name">{nomeProduto}</div>
+
+                                                    <div className="product-input">
+                                                        <label>Bar</label>
+                                                        <input
+                                                            type="number"
+                                                            value={produtoData.bar || 0}
+                                                            onChange={(e) => handleInputChange(nomeProduto, 'bar', e.target.value)}
+                                                            onFocus={handleFocus}
+                                                            onKeyDown={(e) => handleKeyDown(e, nomeProduto, 'bar')}
+                                                            min="0"
+                                                        />
+                                                    </div>
+
+                                                    <div className="product-input">
+                                                        <label>Estoque</label>
+                                                        <input
+                                                            type="number"
+                                                            value={produtoData.estoque || 0}
+                                                            onChange={(e) => handleInputChange(nomeProduto, 'estoque', e.target.value)}
+                                                            onFocus={handleFocus}
+                                                            onKeyDown={(e) => handleKeyDown(e, nomeProduto, 'estoque')}
+                                                            min="0"
+                                                        />
+                                                    </div>
+
+                                                    <div className="product-input readonly">
+                                                        <label>Total</label>
+                                                        <input
+                                                            type="number"
+                                                            value={produtoData.total || 0}
+                                                            disabled
+                                                        />
+                                                    </div>
+
+                                                    {tipoContagem === 'semanal' && (
+                                                        <>
+                                                            <div className="product-input readonly">
+                                                                <label>Mínimo</label>
+                                                                <input
+                                                                    type="text"
+                                                                    value={typeof item === 'object' ? item.minimo : 0}
+                                                                    disabled
+                                                                />
+                                                            </div>
+
+                                                            <div className="product-input pedido">
+                                                                <label>Pedido</label>
+                                                                <input
+                                                                    type="number"
+                                                                    value={produtoData.pedido || 0}
+                                                                    disabled
+                                                                />
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                );
+                            })}
+
+                            <button 
+                                className="export-btn"
+                                onClick={exportToPDF}
+                                disabled={!formData.data}
+                            >
+                                📄 EXPORTAR PARA PDF
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return null;
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
